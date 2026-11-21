@@ -14,10 +14,10 @@ public class Intake {
         copilot = gamepad2;
     }
     public void tick() {
-        if(driver.right_trigger_pressed || copilot.right_trigger_pressed) {
+        if(copilot.right_trigger_pressed) {
             intakeMotor.setPower(1);
         }
-        else if(driver.right_bumper || copilot.right_bumper) {
+        else if(copilot.right_bumper) {
             intakeMotor.setPower(-1);
         }
 

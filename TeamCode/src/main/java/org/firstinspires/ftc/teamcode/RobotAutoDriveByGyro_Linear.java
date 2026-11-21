@@ -187,11 +187,11 @@ public class RobotAutoDriveByGyro_Linear extends LinearOpMode {
             telemetry.update();
             if(gamepad1.a) {
                 PATH = 0;
-                blackboard.put("IMU_HEADING_END", Math.PI / 2);
+                //blackboard.put("IMU_HEADING_END", Math.PI / 2);
             }
             if(gamepad1.b) {
                 PATH = 1;
-                blackboard.put("IMU_HEADING_END", Math.PI / 2);
+                //blackboard.put("IMU_HEADING_END", Math.PI / 2);
             }
         }
 

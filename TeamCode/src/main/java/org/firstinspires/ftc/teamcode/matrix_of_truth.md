@@ -43,9 +43,9 @@ Name: 'Camera'
 ## PILOT
 ### Triggers:
 LT: Shoot/dump pollen
-LB: Shoot/dump nectar + robot-relative drive CONFLICT
-RT: Intake
-RB: Outtake
+LB: Shoot/dump nectar
+RT: 
+RB: robot-relative drive
 ### D-pad:
 Up:
 Down:
