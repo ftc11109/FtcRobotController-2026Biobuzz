@@ -28,7 +28,7 @@ public class Flywheel {
             this.setSpeed(0);
         }
         if(driver.y) { //pollen
-            this.setSpeed(1300);
+            this.setSpeed(1125);
         }
         if(driver.b) { //nectar
             this.setSpeed(2525);

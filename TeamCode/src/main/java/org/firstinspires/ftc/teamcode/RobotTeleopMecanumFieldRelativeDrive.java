@@ -33,8 +33,18 @@ import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.IMU;
+import com.qualcomm.robotcore.util.Range;
 
+import org.firstinspires.ftc.robotcore.external.hardware.camera.BuiltinCameraDirection;
+import org.firstinspires.ftc.robotcore.external.hardware.camera.WebcamName;
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
+import org.firstinspires.ftc.vision.VisionPortal;
+import org.firstinspires.ftc.vision.apriltag.AprilTagClusterDetection;
+import org.firstinspires.ftc.vision.apriltag.AprilTagDetection;
+import org.firstinspires.ftc.vision.apriltag.AprilTagProcessor;
+
+import java.util.List;
+import java.util.Objects;
 
 /*
  * This OpMode illustrates how to program your robot to drive field relative.  This means
@@ -62,6 +72,19 @@ public class RobotTeleopMecanumFieldRelativeDrive extends OpMode {
     Flywheel flywheel;
     // This declares the IMU needed to get the current direction the robot is facing
     IMU imu;
+    private AprilTagProcessor aprilTag;
+    private VisionPortal visionPortal;
+    double kP = 0.08;
+    double error = 0;
+    double lastError = 0;
+    double goalX = 0;
+    double angleTolerance = 0.2;
+    double kD = 0.001;
+    double curTime = 0;
+    double lastTime = 0;
+    double rotate = 0;
+    double forward = 0;
+    double strafe = 0;
 
     @Override
     public void init() {
@@ -87,6 +110,8 @@ public class RobotTeleopMecanumFieldRelativeDrive extends OpMode {
         backLeftDrive.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
         backRightDrive.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
 
+        initAprilTag();
+
         imu = hardwareMap.get(IMU.class, "imu");
         // This needs to be changed to match the orientation on your robot
         RevHubOrientationOnRobot.LogoFacingDirection logoDirection =
@@ -98,7 +123,9 @@ public class RobotTeleopMecanumFieldRelativeDrive extends OpMode {
                 RevHubOrientationOnRobot(logoDirection, usbDirection);
         imu.initialize(new IMU.Parameters(orientationOnRobot));
     }
-
+    public void start() {
+        curTime = getRuntime();
+    }
     @Override
     public void loop() {
         telemetry.addLine("Press START to reset Yaw");
@@ -109,11 +136,51 @@ public class RobotTeleopMecanumFieldRelativeDrive extends OpMode {
         telemetry.addData("Slide target", transfer.slideMotor.getTargetPosition());
         telemetry.addData("Flywheel speed", flywheel.flywheelMotor.getVelocity());
 
-
+        strafe = gamepad1.left_stick_x;
+        forward = -gamepad1.left_stick_y;
+        rotate = gamepad1.right_stick_x;
         // If you press the START button, then you reset the Yaw to be zero from the way
         // the robot is currently pointing
         if (gamepad1.start) {
             imu.resetYaw();
+        }
+        AprilTagClusterDetection detection = getSpecificCluster("RED AUDIENCE");
+        if(detection != null) {
+            telemetry.addLine("AprilTag Cluster found!");
+        }
+        else {
+            telemetry.addLine("No AprilTag Cluster found.");
+        }
+        if(gamepad1.left_stick_button) {
+            if(detection != null) {
+                error = goalX - detection.ftcPose.bearing;
+                telemetry.addData("error", error);
+                if(Math.abs(error) < angleTolerance) {
+                    rotate = 0;
+                }
+                else {
+                    double pTerm = error * kP;
+                    curTime = getRuntime();
+                    double dT = curTime - lastTime;
+                    double dTerm = ((error - lastError) / dT) * kD;
+
+                    telemetry.addData("pTerm", pTerm);
+                    telemetry.addData("deltaTime", dT);
+                    telemetry.addData("dTerm", dTerm);
+                    rotate = Range.clip(pTerm + dTerm, -0.4, 0.4);
+
+                    lastError = error;
+                    lastTime = curTime;
+                }
+            }
+            else {
+                lastError = 0;
+                lastTime = getRuntime();
+            }
+        }
+        else {
+            lastError = error;
+            lastTime = curTime;
         }
         // If you press the left bumper, you get a drive from the point of view of the robot
         // (much like driving an RC vehicle)
@@ -122,12 +189,25 @@ public class RobotTeleopMecanumFieldRelativeDrive extends OpMode {
         flywheel.tick();
 
         if (gamepad1.right_bumper) {
-            drive(-gamepad1.left_stick_y, gamepad1.left_stick_x, gamepad1.right_stick_x);
+            drive(forward, strafe, rotate);
         } else {
-            driveFieldRelative(-gamepad1.left_stick_y, gamepad1.left_stick_x, gamepad1.right_stick_x);
+            driveFieldRelative(forward, strafe, rotate);
         }
+        telemetry.update();
     }
+    private AprilTagClusterDetection getSpecificCluster(String clusterName) {
+        List<AprilTagDetection> currentDetections = aprilTag.getDetections();
 
+        for (AprilTagDetection detection : currentDetections) {
+            if(detection instanceof AprilTagClusterDetection) {
+                AprilTagClusterDetection clusterDet = (AprilTagClusterDetection) detection;
+                if(Objects.equals(clusterDet.metadata.name, clusterName)) {
+                    return clusterDet;
+                }
+            }
+        }
+        return null;
+    }
     // This routine drives the robot field relative
     private void driveFieldRelative(double forward, double right, double rotate) {
         // First, convert direction being asked to drive to polar coordinates
@@ -175,4 +255,67 @@ public class RobotTeleopMecanumFieldRelativeDrive extends OpMode {
         backLeftDrive.setPower(maxSpeed * (backLeftPower / maxPower));
         backRightDrive.setPower(maxSpeed * (backRightPower / maxPower));
     }
+    private void initAprilTag() {
+
+        // Create the AprilTag processor.
+        aprilTag = new AprilTagProcessor.Builder()
+
+                // The following default settings are available to un-comment and edit as needed.
+                //.setDrawAxes(true) // Changed in V12.0
+                //.setDrawTagOutline(true)
+                //.setTagFamily(AprilTagProcessor.TagFamily.TAG_36h11)
+                //.setTagLibrary(AprilTagGameDatabase.getCenterStageTagLibrary())
+                //.setOutputUnits(DistanceUnit.INCH, AngleUnit.DEGREES)
+                //.setDrawCubeProjection(false)
+
+                // == CAMERA CALIBRATION ==
+                // If you do not manually specify calibration parameters, the SDK will attempt
+                // to load a predefined calibration for your camera.
+                //.setLensIntrinsics(578.272, 578.272, 402.145, 221.506)
+                // ... these parameters are fx, fy, cx, cy.
+
+                .build();
+
+        // Adjust Image Decimation to trade-off detection-range for detection-rate.
+        // eg: Some typical detection data using a Logitech C920 WebCam
+        // Decimation = 1 ..  Detect 2" Tag from 10 feet away at 10 Frames per second
+        // Decimation = 2 ..  Detect 2" Tag from 6  feet away at 22 Frames per second
+        // Decimation = 3 ..  Detect 2" Tag from 4  feet away at 30 Frames Per Second (default)
+        // Decimation = 3 ..  Detect 5" Tag from 10 feet away at 30 Frames Per Second (default)
+        // Note: Decimation can be changed on-the-fly to adapt during a match.
+        //aprilTag.setDecimation(3);
+
+        // Create the vision portal by using a builder.
+        VisionPortal.Builder builder = new VisionPortal.Builder();
+
+        // Set the camera (webcam vs. built-in RC phone camera).
+
+        builder.setCamera(hardwareMap.get(WebcamName.class, "Webcam 1"));
+
+        // Choose a camera resolution. Not all cameras support all resolutions.
+        //builder.setCameraResolution(new Size(640, 480));
+
+        // Enable the RC preview (LiveView).  Set "false" to omit camera monitoring.
+        //builder.enableLiveView(true);
+
+        // Set the stream format; MJPEG uses less bandwidth than default YUY2.
+        //builder.setStreamFormat(VisionPortal.StreamFormat.YUY2);
+
+        // Choose whether or not LiveView stops if no processors are enabled.
+        // If set "true", monitor shows solid orange screen if no processors enabled.
+        // If set "false", monitor shows camera view without annotations.
+        //builder.setAutoStopLiveView(false);
+
+        // Set and enable the processor.
+        builder.addProcessor(aprilTag);
+
+        // Build the Vision Portal, using the above settings.
+        visionPortal = builder.build();
+
+        // Disable or re-enable the aprilTag processor at any time.
+        //visionPortal.setProcessorEnabled(aprilTag, true);
+
+    }   // end method initAprilTag()
 }
+
+

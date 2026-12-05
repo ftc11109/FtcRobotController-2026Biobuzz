@@ -33,8 +33,8 @@ Name: 'Camera'
 
 ### Servos:
 0: "flower_servo"
-1: "left_gate_servo"
-2: "right_gate_servo"
+1: "pollen_servo"
+2: "nectar_servo"
 3: [none]
 4: [none]
 5: [none]
