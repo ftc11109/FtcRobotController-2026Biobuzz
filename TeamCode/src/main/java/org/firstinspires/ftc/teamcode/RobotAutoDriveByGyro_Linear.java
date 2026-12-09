@@ -116,8 +116,8 @@ public class RobotAutoDriveByGyro_Linear extends LinearOpMode {
     // This is gearing DOWN for less speed and more torque.
     // For gearing UP, use a gear ratio less than 1.0. Note this will affect the direction of wheel rotation.
     static final double     COUNTS_PER_MOTOR_REV    = 28 ;
-    static final double     DRIVE_GEAR_REDUCTION    = 12 ;     // No External Gearing.
-    static final double     WHEEL_DIAMETER_INCHES   = 3.75 ;     // For figuring circumference
+    static final double     DRIVE_GEAR_REDUCTION    = 12 ;
+    static final double     WHEEL_DIAMETER_INCHES   = 3.75 ;
     static final double     COUNTS_PER_INCH         = (COUNTS_PER_MOTOR_REV * DRIVE_GEAR_REDUCTION) /
                                                       (WHEEL_DIAMETER_INCHES * 3.1415);
     public int PATH = 0; //0: start on audience/ref side wall. 1: start on alliance side wall
