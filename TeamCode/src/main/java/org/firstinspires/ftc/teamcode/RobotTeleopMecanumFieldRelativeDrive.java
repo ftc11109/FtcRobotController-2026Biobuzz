@@ -74,17 +74,21 @@ public class RobotTeleopMecanumFieldRelativeDrive extends OpMode {
     IMU imu;
     private AprilTagProcessor aprilTag;
     private VisionPortal visionPortal;
-    double kP = 0.08;
+    double kP = 0.06;
     double error = 0;
     double lastError = 0;
     double goalX = 0;
     double angleTolerance = 0.2;
-    double kD = 0.001;
+    double kD = 0.0001;
     double curTime = 0;
     double lastTime = 0;
     double rotate = 0;
     double forward = 0;
     double strafe = 0;
+    //For PID tuning
+    boolean USE_TUNING_CONTROL = false;
+    double[] stepSizes = {0.1, 0.01, 0.001, 0.0001};
+    int stepIndex = 1;
 
     @Override
     public void init() {
@@ -151,7 +155,7 @@ public class RobotTeleopMecanumFieldRelativeDrive extends OpMode {
         else {
             telemetry.addLine("No AprilTag Cluster found.");
         }
-        if(gamepad1.left_stick_button) {
+        if(gamepad1.right_stick_button) {
             if(detection != null) {
                 error = goalX - detection.ftcPose.bearing;
                 telemetry.addData("error", error);
@@ -181,6 +185,27 @@ public class RobotTeleopMecanumFieldRelativeDrive extends OpMode {
         else {
             lastError = error;
             lastTime = curTime;
+        }
+
+        if(USE_TUNING_CONTROL) {
+            if(gamepad2.yWasPressed()) {
+                stepIndex = (stepIndex + 1) % stepSizes.length;
+            }
+            if(gamepad2.dpadLeftWasPressed()) {
+                kP = kP - stepSizes[stepIndex];
+            }
+            if(gamepad2.dpadRightWasPressed()) {
+                kP = kP + stepSizes[stepIndex];
+            }
+            if(gamepad2.dpadDownWasPressed()) {
+                kD = kD - stepSizes[stepIndex];
+            }
+            if(gamepad2.dpadUpWasPressed()) {
+                kD = kD + stepSizes[stepIndex];
+            }
+            telemetry.addData("Tuning step", stepSizes[stepIndex]);
+            telemetry.addData("kP current value", kP);
+            telemetry.addData("kD current value", kD);
         }
         // If you press the left bumper, you get a drive from the point of view of the robot
         // (much like driving an RC vehicle)
