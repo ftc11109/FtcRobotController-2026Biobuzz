@@ -60,7 +60,7 @@ public class Transfer {
         tiltMotor = hardwareMap.get(DcMotorEx.class, "tilt_motor");
         tiltMotor.setTargetPosition(coreHexDegToTicks(0));
         tiltMotor.setMode(DcMotorEx.RunMode.RUN_TO_POSITION);
-        tiltMotor.setPower(1.0);
+        tiltMotor.setPower(0.0);
         copilot = gamepad2;
         driver = gamepad1;
         this.runtime = runtime;
