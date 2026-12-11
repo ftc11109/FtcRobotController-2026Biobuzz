@@ -1,5 +1,5 @@
 0. Make code more readable and auto-calculate values
-1. Trough NEEDS TESTING
+1. Trough WORKS
     1. Lift motor 
    2. Tilt motor
    3. Gate servos
@@ -11,6 +11,5 @@
    4. Shoot, pickup, drive, shoot, park
 4. Shooter flywheel control for pollen NEEDS TESTING AND ASSIGNING VALUES
 5. Shooter flywheel control for nectar NEEDS TESTING AND ASSIGNING VALUES
-6. Camera NEEDS DOING
+6. Camera WORKS
    1. Validation that hive is in correct state
-   2. Evaluate in teleop (angle and distance, set flywheels)

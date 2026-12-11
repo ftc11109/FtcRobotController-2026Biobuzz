@@ -33,6 +33,7 @@ import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.IMU;
+import com.qualcomm.robotcore.util.ElapsedTime;
 import com.qualcomm.robotcore.util.Range;
 
 import org.firstinspires.ftc.robotcore.external.hardware.camera.BuiltinCameraDirection;
@@ -62,6 +63,7 @@ import java.util.Objects;
  */
 @TeleOp(name = "Biobuzz Teleop", group = "Robot")
 public class RobotTeleopMecanumFieldRelativeDrive extends OpMode {
+    public ElapsedTime runtime = new ElapsedTime();
     // This declares the four motors needed
     DcMotor frontLeftDrive;
     DcMotor frontRightDrive;
@@ -77,7 +79,7 @@ public class RobotTeleopMecanumFieldRelativeDrive extends OpMode {
     double kP = 0.06;
     double error = 0;
     double lastError = 0;
-    double goalX = 0;
+    double goalX = 1;
     double angleTolerance = 0.2;
     double kD = 0.0001;
     double curTime = 0;
@@ -98,7 +100,7 @@ public class RobotTeleopMecanumFieldRelativeDrive extends OpMode {
         backRightDrive = hardwareMap.get(DcMotor.class, "back_right_drive");
 
         intake = new Intake(hardwareMap, gamepad1, gamepad2);
-        transfer = new Transfer(hardwareMap, gamepad1, gamepad2);
+        transfer = new Transfer(hardwareMap, gamepad1, gamepad2, runtime);
         flywheel = new Flywheel(hardwareMap, gamepad1);
 
         // We set the left motors in reverse which is needed for drive trains where the left
@@ -207,6 +209,8 @@ public class RobotTeleopMecanumFieldRelativeDrive extends OpMode {
             telemetry.addData("kP current value", kP);
             telemetry.addData("kD current value", kD);
         }
+        telemetry.addData("Tilt motor target", transfer.tiltMotor.getTargetPosition());
+        telemetry.addData("Tilt motor position", transfer.tiltMotor.getCurrentPosition());
         // If you press the left bumper, you get a drive from the point of view of the robot
         // (much like driving an RC vehicle)
         intake.tick();

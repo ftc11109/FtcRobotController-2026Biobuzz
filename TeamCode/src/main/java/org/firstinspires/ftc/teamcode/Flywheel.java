@@ -28,10 +28,10 @@ public class Flywheel {
             this.setSpeed(0);
         }
         if(driver.y) { //pollen
-            this.setSpeed(1125);
+            this.setSpeed(1185);
         }
         if(driver.b) { //nectar
-            this.setSpeed(2525);
+            this.setSpeed(1180);
         }
     }
     public void setSpeed(int speed) {
