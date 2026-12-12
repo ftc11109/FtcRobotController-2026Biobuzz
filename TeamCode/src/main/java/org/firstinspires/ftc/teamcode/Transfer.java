@@ -23,12 +23,7 @@ public class Transfer {
     static final float ticksPerDegree = ticksPerRev / 360;
     static final double pulleyDiameter = 2;
     static final float pulleyCircumference = (float) (Math.PI * pulleyDiameter);
-    static final float revPerStringInch = pulleyCircumference / (float) (Math.PI * 2);
-    static final float ticksPerStringInch = revPerStringInch * 288;
-    static final int ticksPerLiftInch = (int) ticksPerStringInch / 2;
-    static final double pollenHeight = 4;
-    static final double nectarHeight = 4;
-    static final double flowerHeight = 4;
+
     enum STATES {
         IDLE,
         RAISING_TO_POLLEN,
@@ -37,14 +32,17 @@ public class Transfer {
         NECTAR_HEIGHT,
         RAISING_TO_FLOWER,
         FLOWER_HEIGHT,
-        RESETTING_SERVOS,
-        LOWERING
+        RESETTING_SERVOS
     };
     STATES state = STATES.IDLE;
     double pollenClosed = 0;
     double pollenOpen = 1;
     double nectarClosed = 1;
     double nectarOpen = 0;
+
+    static final double pollenHeight = 17;
+    static final double nectarHeight = 17.5;
+    static final double flowerHeight = 18;
     double servoCloseStartTime = 0;
 
 
@@ -66,7 +64,7 @@ public class Transfer {
         this.runtime = runtime;
     }
     public int coreHexDegToTicks(double deg) {
-        return (int) (deg * ticksPerDegree) + 4;
+        return (int) (deg * ticksPerDegree);
     }
     public int liftInchesToSlideTicks(double inches) {
         return (int) ((inches / 2) / pulleyCircumference * 288);
@@ -77,17 +75,25 @@ public class Transfer {
             switch(state) {
                 case RAISING_TO_POLLEN:
                     state = STATES.POLLEN_HEIGHT;
+                    tiltMotor.setTargetPosition(coreHexDegToTicks(-5));
+                    tiltMotor.setPower(0.85);
                     break;
                 case RAISING_TO_NECTAR:
                     state = STATES.NECTAR_HEIGHT;
+                    tiltMotor.setTargetPosition(coreHexDegToTicks(-5));
+                    tiltMotor.setPower(0.85);
                     break;
                 case RAISING_TO_FLOWER:
                     state = STATES.FLOWER_HEIGHT;
+                    tiltMotor.setTargetPosition(coreHexDegToTicks(5));
+                    tiltMotor.setPower(0.85);
+                    break;
             }
         }
         if(state == STATES.RESETTING_SERVOS && runtime.now(TimeUnit.MILLISECONDS) > servoCloseStartTime + 1200) {
             state = STATES.IDLE;
             slideMotor.setTargetPosition(0);
+            tiltMotor.setPower(0.0);
         }
         //Slide controls
 
@@ -150,6 +156,7 @@ public class Transfer {
         pollenServo.setPosition(pollenClosed);
         nectarServo.setPosition(nectarClosed);
         flowerServo.setPosition(0.5);
+        tiltMotor.setTargetPosition(coreHexDegToTicks(5));
         servoCloseStartTime = runtime.now(TimeUnit.MILLISECONDS);
     }
 }

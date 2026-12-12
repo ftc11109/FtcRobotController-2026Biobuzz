@@ -150,9 +150,31 @@ public class RobotTeleopMecanumFieldRelativeDrive extends OpMode {
         if (gamepad1.start) {
             imu.resetYaw();
         }
-        AprilTagClusterDetection detection = getSpecificCluster("RED AUDIENCE");
+        AprilTagClusterDetection audience = getSpecificCluster(RobotData.ALLIANCE.getName() + " AUDIENCE");
+        AprilTagClusterDetection scoring = getSpecificCluster(RobotData.ALLIANCE.getName() + " SCORING");
+
+        AprilTagClusterDetection detection = audience;
+
+        if(audience != null || scoring != null) {
+            if (audience == null) {
+                detection = scoring;
+            }
+            if(audience != null && scoring != null) {
+                if(audience.percentClusterFound < scoring.percentClusterFound) {
+                    detection = scoring;
+                }
+            }
+
+            if(detection.metadata.name == "RED AUDIENCE" || detection.metadata.name == "BLUE SCORING") {
+                goalX = 1;
+            }
+            else {
+                goalX = 0;
+            }
+        }
         if(detection != null) {
             telemetry.addLine("AprilTag Cluster found!");
+            telemetry.addData("Distance to cluster", detection.ftcPose.range);
         }
         else {
             telemetry.addLine("No AprilTag Cluster found.");
@@ -330,7 +352,7 @@ public class RobotTeleopMecanumFieldRelativeDrive extends OpMode {
         // Set the stream format; MJPEG uses less bandwidth than default YUY2.
         //builder.setStreamFormat(VisionPortal.StreamFormat.YUY2);
 
-        // Choose whether or not LiveView stops if no processors are enabled.
+        // Choose whether LiveView stops if no processors are enabled.
         // If set "true", monitor shows solid orange screen if no processors enabled.
         // If set "false", monitor shows camera view without annotations.
         //builder.setAutoStopLiveView(false);

@@ -87,7 +87,7 @@ import org.firstinspires.ftc.robotcore.external.navigation.YawPitchRollAngles;
  *  Remove or comment out the @Disabled line to add this OpMode to the Driver Station OpMode list
  */
 
-@Autonomous(name="Robot: Auto Drive By Gyro", group="Robot")
+@Autonomous(name="Biobuzz Autonomous", group="Robot")
 public class RobotAutoDriveByGyro_Linear extends LinearOpMode {
 
     /* Declare OpMode members. */
@@ -182,16 +182,25 @@ public class RobotAutoDriveByGyro_Linear extends LinearOpMode {
         while (opModeInInit()) {
             telemetry.addLine("Starting Selection");
             telemetry.addLine("A: Ref/Audience side wall");
-            telemetry.addLine("B: Alliance side wall");
-            telemetry.addLine("Selected path: " + (PATH == 0 ? "A" : "B"));
+            telemetry.addLine("Y: Alliance side wall");
+            telemetry.addLine("Selected path: " + (PATH == 0 ? "A" : "Y"));
+            telemetry.addLine("X: Blue alliance");
+            telemetry.addLine("B: Red alliance");
+            telemetry.addLine("Selected alliance: " + RobotData.ALLIANCE.getName());
             telemetry.update();
             if(gamepad1.a) {
                 PATH = 0;
                 //blackboard.put("IMU_HEADING_END", Math.PI / 2);
             }
-            if(gamepad1.b) {
+            if(gamepad1.y) {
                 PATH = 1;
                 //blackboard.put("IMU_HEADING_END", Math.PI / 2);
+            }
+            if(gamepad1.x) {
+                RobotData.ALLIANCE = RobotData.ALLIANCES.BLUE;
+            }
+            if(gamepad1.b) {
+                RobotData.ALLIANCE = RobotData.ALLIANCES.RED;
             }
         }
 
